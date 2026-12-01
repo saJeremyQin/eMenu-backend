@@ -45,7 +45,7 @@ jobs:
       - name: Configure AWS credentials (read-only plan role)
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ap-southeast-2
 
       - name: Setup Terraform
@@ -75,7 +75,7 @@ jobs:
     name: Terraform Plan
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    environment: dev   # token subject environment:dev, and secrets.AWS_ROLE_ARN comes from here
+    environment: dev   # token subject environment:dev, and vars.AWS_ROLE_ARN comes from here
 
     steps:
       - name: Checkout repo
@@ -219,7 +219,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-southeast-2
 
       - name: Upload Lambda Packages to S3
@@ -355,7 +355,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-southeast-2
 
       - name: Setup Terraform
