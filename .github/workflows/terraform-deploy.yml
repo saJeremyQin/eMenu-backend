@@ -1,6 +1,12 @@
 name: Terraform Deploy
 
 on:
+  pull_request:
+    branches:
+      - dev  # 监听dev分支的PR
+    paths:
+      - "infra/main/**"
+      - "lambdas/**"     # 监听所有Lambda代码变更
   push:
     branches:
       - dev  # 监听dev分支的推送
@@ -8,30 +14,78 @@ on:
       - "infra/main/**"
       - "lambdas/**"      # 监听所有Lambda代码变更
 
+env:
+  TF_ENV: dev   # phase 3b: prod when the branch is master
+
+# AWS login is OIDC: each job gets a short-lived token from GitHub and swaps it for a role
+# (infra/bootstrap/iam.tf). No AWS keys are stored in GitHub.
 permissions:
-  issues: write       # 给 manual-approval 用
-  contents: read      # checkout 和其他步骤需要
-  actions: read       # workflow 本身执行需要
+  id-token: write     # OIDC token for AWS
+  contents: read      # checkout
+  issues: write       # manual-approval opens an issue
+
+# Deploys queue (never two applies on one state). A new push to a PR cancels its older plan.
+concurrency:
+  group: terraform-${{ github.event_name == 'pull_request' && github.ref || 'deploy-dev' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Read-only plan for pull requests into dev. No environment: the token's subject is then
+  # repo:...:pull_request, which only the read-only plan role trusts. It does not package or
+  # upload Lambda code (read-only), so it shows infrastructure changes only; code changes
+  # show up in the deploy after merge (Lambda code is tracked by the S3 object's etag).
+  pr-plan:
+    name: PR Plan
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (read-only plan role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ap-southeast-2
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.1
+
+      - name: Terraform Init
+        working-directory: infra/main
+        run: terraform init -backend-config=backend-${TF_ENV}.hcl
+
+      - name: Terraform Plan
+        working-directory: infra/main
+        run: terraform plan -var-file=${TF_ENV}.tfvars -no-color -out=tfplan
+
+      - name: Plan to job summary
+        working-directory: infra/main
+        run: |
+          {
+            echo '### Terraform plan (infrastructure only, Lambda code not included)'
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   plan:
     name: Terraform Plan
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    environment: dev   # token subject environment:dev, and vars.AWS_ROLE_ARN comes from here
 
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0  # full history, so the whole push can be compared (see "Check for code changes")
 
       # Lambda打包步骤
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: '20'
-
       - name: Setup Node.js environment
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
@@ -39,7 +93,7 @@ jobs:
 
       - name: Check for code changes and package Lambda functions
         run: |
-          echo "� Checking for code changes..."
+          echo "🔍 Checking for code changes..."
           
           # Files changed by the whole push (all its commits), not just the last commit:
           # compare with the commit dev pointed to before this push. If that commit is
@@ -163,15 +217,16 @@ jobs:
           find lambdas/ -name "*.zip" -exec du -h {} \; 2>/dev/null || echo "No zip files to measure"
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v2
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-southeast-2
 
       - name: Upload Lambda Packages to S3
         run: |
           echo "📤 Uploading Lambda packages to S3..."
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          BUCKET="emenu-lambda-code-${TF_ENV}-$ACCOUNT"
           
           # 函数：直接上传文件（因为我们已经基于源代码变化决定了要打包什么）
           upload_if_exists() {
@@ -185,10 +240,10 @@ jobs:
               # 显示文件信息用于调试
               echo "  📄 Local file: $local_file"
               echo "  📊 File size: $(du -h "$local_file" | cut -f1)"
-              echo "  🎯 S3 path: s3://emenu-lambda-code-dev-205930647566/$s3_path"
+              echo "  🎯 S3 path: s3://$BUCKET/$s3_path"
               
               # 上传到 S3
-              aws s3 cp "$local_file" "s3://emenu-lambda-code-dev-205930647566/$s3_path"
+              aws s3 cp "$local_file" "s3://$BUCKET/$s3_path"
               
               # 验证上传成功
               if [ $? -eq 0 ]; then
@@ -215,8 +270,8 @@ jobs:
           
           # 验证上传结果
           echo "🔍 Verifying uploaded files in S3:"
-          aws s3 ls s3://emenu-lambda-code-dev-205930647566/lambdas/ --recursive || echo "No lambda files found"
-          aws s3 ls s3://emenu-lambda-code-dev-205930647566/layers/ --recursive || echo "No layer files found"
+          aws s3 ls s3://$BUCKET/lambdas/ --recursive || echo "No lambda files found"
+          aws s3 ls s3://$BUCKET/layers/ --recursive || echo "No layer files found"
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -225,15 +280,16 @@ jobs:
 
       - name: Terraform Init
         working-directory: infra/main
-        run: terraform init -backend-config=backend-dev.hcl
+        run: terraform init -backend-config=backend-${TF_ENV}.hcl
 
       - name: Terraform Plan (binary output)
         working-directory: infra/main
-        run: terraform plan -var-file=dev.tfvars -out=tfplan
+        run: terraform plan -var-file=${TF_ENV}.tfvars -out=tfplan
 
       - name: Terraform Plan (Text Output)
         working-directory: infra/main
-        run: terraform plan -var-file=dev.tfvars -no-color > plan.txt
+        # Text of the same saved plan (a second `terraform plan` could differ and is slower)
+        run: terraform show -no-color tfplan > plan.txt
 
       - name: Upload tfplan
         uses: actions/upload-artifact@v4
@@ -249,11 +305,13 @@ jobs:
 
   apply:
     name: Terraform Apply
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    environment: dev
     needs: plan  # 必须等待 plan job 成功
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Download tfplan
         uses: actions/download-artifact@v4
@@ -293,11 +351,11 @@ jobs:
 
             Please approve to proceed.
 
+      # After the approval on purpose: role credentials last 1 hour, and approval may take longer.
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v2
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-southeast-2
 
       - name: Setup Terraform
@@ -307,7 +365,7 @@ jobs:
 
       - name: Terraform Init
         working-directory: infra/main
-        run: terraform init -backend-config=backend-dev.hcl
+        run: terraform init -backend-config=backend-${TF_ENV}.hcl
 
       - name: Terraform Apply
         if: success()
