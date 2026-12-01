@@ -51,7 +51,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.12.1
+          terraform_version: 1.17.2
 
       - name: Terraform Init
         working-directory: infra/main
@@ -276,7 +276,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.12.1
+          terraform_version: 1.17.2
 
       - name: Terraform Init
         working-directory: infra/main
@@ -361,7 +361,7 @@ jobs:
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.12.1
+          terraform_version: 1.17.2
 
       - name: Terraform Init
         working-directory: infra/main

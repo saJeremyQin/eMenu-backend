@@ -5,7 +5,7 @@
 # See README.md for the first run, when the state bucket doesn't exist yet.
 
 terraform {
-  required_version = ">= 1.10" # S3 native locking (use_lockfile)
+  required_version = ">= 1.17" # same as CI (terraform_version in the workflow); S3 native locking needs >= 1.10
 
   required_providers {
     aws = {
