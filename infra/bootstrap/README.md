@@ -11,11 +11,12 @@ Sets up **one AWS account per environment**. Two parts:
 | GitHub OIDC provider | `token.actions.githubusercontent.com` |
 | Backend deploy role | `gha-emenu-backend-<env>`: trusts `repo:saJeremyQin/eMenu-backend:environment:<env>` |
 | Admin deploy role | `gha-emenu-admin-<env>`: trusts `repo:saJeremyQin/eMenu-admin:environment:<env>` |
+| Web deploy role (prod only) | `gha-emenu-web-prod`: trusts `repo:saJeremyQin/emenu-web:environment:prod`; may only write to the landing site bucket and invalidate its CloudFront distribution |
 | PR plan role (dev only) | `gha-emenu-plan-dev`: read-only, trusts `pull_request` in both repos |
 
 | Env | Account | AWS profile | Files |
 |---|---|---|---|
-| dev | `205930647566` | `emenu` | `dev.tfvars`, `backend-dev.hcl` |
+| dev | `205930647566` | `emenu-dev` | `dev.tfvars`, `backend-dev.hcl` |
 | prod | `471112659065` | `emenu-prod` | `prod.tfvars`, `backend-prod.hcl` |
 
 The provider sets `allowed_account_ids`, so `dev.tfvars` with the prod profile (or the other way round) fails before it changes anything.
@@ -61,6 +62,7 @@ Put the role ARNs from `terraform output` into GitHub:
 |---|---|
 | `AWS_ROLE_ARN` = `backend_deploy_role_arn` | eMenu-backend, Environment `<env>` |
 | `AWS_ROLE_ARN` = `admin_deploy_role_arn` | eMenu-admin, Environment `<env>` |
+| `AWS_ROLE_ARN` = `web_deploy_role_arn` (prod) | emenu-web, Environment `prod` |
 | `AWS_PLAN_ROLE_ARN` = `plan_role_arn` (dev) | repository secret in both repos |
 
 The old buckets (`emenu-terraform-state-bucket`, `emenu-lambda-code-bucket`) and `GITHUB_OIDC_ROLE` are not managed here. They are removed after the backend and admin stacks have moved to the new buckets and pipelines.

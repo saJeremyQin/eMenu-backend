@@ -38,3 +38,18 @@ variable "create_plan_role" {
   type        = bool
   default     = false
 }
+
+variable "web_repo" {
+  type    = string
+  default = "emenu-web"
+}
+
+# The landing site (emenu-web) runs in prod only. Its S3 bucket and CloudFront
+# distribution are created by emenu-web's own Terraform; this is its distribution
+# ID (emenu-web: `terraform output cloudfront_distribution_id`).
+# Leave it null and no web deploy role is created (dev).
+variable "web_distribution_id" {
+  description = "CloudFront distribution ID of the landing site. null = no web deploy role."
+  type        = string
+  default     = null
+}

@@ -21,3 +21,8 @@ output "plan_role_arn" {
   description = "GitHub repository secret AWS_PLAN_ROLE_ARN (dev only)"
   value       = var.create_plan_role ? aws_iam_role.plan[0].arn : null
 }
+
+output "web_deploy_role_arn" {
+  description = "GitHub secret AWS_ROLE_ARN in the emenu-web prod Environment (prod only)"
+  value       = local.create_web_role ? aws_iam_role.web_deploy[0].arn : null
+}
