@@ -44,6 +44,18 @@ variable "web_repo" {
   default = "emenu-web"
 }
 
+# Numeric GitHub IDs, used in the newer OIDC subject format (see iam-web.tf).
+# Look them up with: curl -s https://api.github.com/repos/<owner>/<repo> → owner.id, id
+variable "github_owner_id" {
+  type    = string
+  default = "102841987"
+}
+
+variable "web_repo_id" {
+  type    = string
+  default = "646610511"
+}
+
 # The landing site (emenu-web) runs in prod only. Its S3 bucket and CloudFront
 # distribution are created by emenu-web's own Terraform; this is its distribution
 # ID (emenu-web: `terraform output cloudfront_distribution_id`).
