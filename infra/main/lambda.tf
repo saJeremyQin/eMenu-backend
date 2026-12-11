@@ -12,7 +12,7 @@ resource "aws_lambda_layer_version" "common_mongoose_models" {
   description         = "The shared mongoose models for eMenu lambdas"
   s3_bucket           = data.aws_s3_bucket.lambda_code.id
   s3_key              = "layers/common_models/common_models_layer.zip"
-  compatible_runtimes = ["nodejs20.x"]
+  compatible_runtimes = ["nodejs24.x"]
 
   # 使用 S3 对象的 etag 作为 source_code_hash 来检测文件变化
   # 这样 Terraform 就能自动检测到 S3 中文件的变化
@@ -34,7 +34,7 @@ resource "aws_lambda_function" "emenu_server" {
   s3_bucket     = data.aws_s3_bucket.lambda_code.id
   s3_key        = "lambdas/emenu_server/emenu_server.zip"
   handler       = "index.handler"
-  runtime       = "nodejs20.x"
+  runtime       = "nodejs24.x"
   role          = aws_iam_role.lambda_exec.arn
   timeout       = 30
   memory_size   = 128
@@ -70,7 +70,7 @@ resource "aws_lambda_function" "emenu_post_confirmation" {
   s3_key        = "lambdas/emenu_post_confirmation/emenu_post_confirmation.zip"
 
   handler     = "index.handler"
-  runtime     = "nodejs20.x"
+  runtime     = "nodejs24.x"
   timeout     = 10
   memory_size = 128
 
@@ -333,7 +333,7 @@ resource "aws_lambda_function" "image_processor" {
   function_name = "emenu-image-processor-${var.environment}"
   role          = aws_iam_role.image_processor_role.arn
   handler       = "index.handler"
-  runtime       = "nodejs20.x"
+  runtime       = "nodejs24.x"
   timeout       = 60
   memory_size   = 512
 
@@ -499,7 +499,7 @@ resource "aws_lambda_function" "presigned_url_generator" {
   function_name = "emenu-presigned-url-generator-${var.environment}"
   role          = aws_iam_role.presigned_url_role.arn
   handler       = "index.handler"
-  runtime       = "nodejs18.x"
+  runtime       = "nodejs24.x"
   timeout       = 30
 
   environment {
