@@ -38,7 +38,13 @@ data "aws_iam_policy_document" "web_deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["repo:${var.github_owner}/${var.web_repo}:environment:${var.environment}"]
+      # GitHub sends one of two subject formats. emenu-web sends the newer one, which adds
+      # the numeric owner and repo IDs (a deleted and re-created repo with the same name gets
+      # a new ID, so it can't use this role). Trust both, so the role works whichever is used.
+      values = [
+        "repo:${var.github_owner}/${var.web_repo}:environment:${var.environment}",
+        "repo:${var.github_owner}@${var.github_owner_id}/${var.web_repo}@${var.web_repo_id}:environment:${var.environment}",
+      ]
     }
   }
 }
