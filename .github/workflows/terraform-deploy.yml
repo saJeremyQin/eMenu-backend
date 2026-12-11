@@ -214,18 +214,29 @@ jobs:
           [[ $code == 1 ]] && exit 1
           echo "changes=$([[ $code == 2 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-          # Readable plan, for the job summary and the approval issue. Sensitive values are
-          # shown as (sensitive value). Cut to stay under GitHub's 65,536-character limits.
-          terraform show -no-color tfplan | head -c 60000 > plan.txt
+          # Readable plan. Sensitive values are shown as (sensitive value).
+          terraform show -no-color tfplan > plan.txt
+          SIZE=$(wc -c < plan.txt)
+
+          # Job summary: the whole plan (a step summary may hold up to 1 MiB).
           {
             echo "### Terraform plan (${DEPLOY_ENV})"
             echo '```'
-            cat plan.txt
+            head -c 1000000 plan.txt
+            echo   # the cut can end mid-line: close it before the fence
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+          # Approval issue: an issue body holds at most 65,536 characters, so a big plan
+          # (like the first deploy to an account) is cut there; the summary has it all.
+          head -c 60000 plan.txt > plan-short.txt
+          if (( SIZE > 60000 )); then
+            printf '\n\n... cut at 60,000 of %s characters. The whole plan is in this run'"'"'s job summary.\n' "$SIZE" >> plan-short.txt
+          fi
           {
             echo "text<<PLAN_EOF"
-            cat plan.txt
+            cat plan-short.txt
+            echo   # the delimiter must start on its own line, even if the cut ended mid-line
             echo "PLAN_EOF"
           } >> "$GITHUB_OUTPUT"
 
