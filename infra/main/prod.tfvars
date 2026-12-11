@@ -2,8 +2,11 @@ environment = "prod"
 account_id  = "471112659065"
 admin_url   = "https://admin.emenu.au"
 
-# Cognito's built-in sender until emenu.au is verified in prod SES (phase 5).
-cognito_email = null
+# Send from our own domain. emenu.au is verified in prod SES (Easy DKIM, custom MAIL FROM
+# support.emenu.au) and the prod account has had SES production access since 9 Dec 2026.
+cognito_email = {
+  from         = "eMenu <noreply@emenu.au>"
+  ses_identity = "emenu.au"
+}
 
-# Invite emails work once emenu.au is verified in prod SES (phase 5).
 invite_from_email = "noreply@emenu.au"
