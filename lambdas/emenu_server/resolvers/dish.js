@@ -73,7 +73,7 @@ export async function createDish(args, identity) {
   // 支持两种调用形态：直接传入字段（legacy/tests）或传入 { input: { ... } }（GraphQL pattern）
   const input = args?.input || args;
   
-  const { dishTypeId, name, price, description, imageUrl, sortOrder, isActive } = input;
+  const { dishTypeId, name, price, description, imageUrl, image, sortOrder, isActive } = input;
   
   // Debug: log incoming ids used for lookup so we can inspect CloudWatch when this fails
   try {
