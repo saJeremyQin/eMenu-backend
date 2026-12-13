@@ -27,7 +27,7 @@ This stack is applied **by hand**, never from CI: it creates the roles CI uses.
 
 ```bash
 cd infra/bootstrap
-export AWS_PROFILE=emenu          # prod: emenu-prod
+export AWS_PROFILE=emenu-dev      # prod: emenu-prod
 ENV=dev                           # prod: prod
 ACCOUNT=205930647566              # prod: 471112659065
 
