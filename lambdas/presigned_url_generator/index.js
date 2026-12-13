@@ -44,25 +44,26 @@ export const handler = async (event) => {
     } = body;
 
     // 限制可接受的图片 MIME 类型（与后端处理能力保持一致）
-    const allowedImageTypes = [
-      'image/jpeg',
-      'image/jpg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-      'image/bmp',
-      'image/tiff'
-    ];
+    // Types the image processor (Jimp 0.22) can read, and the raw file extension for each.
+    // The extension comes from the type, not the user's file name: S3's trigger filters on
+    // lower-case suffixes, so "IMG_1234.JPG" or "photo.webp" would never be processed.
+    // WebP is not here: Jimp 0.22 can't read it, so the admin converts WebP to JPEG before upload.
+    const extensionByType = {
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/gif': 'gif'
+    };
 
     // 如果提交了不在白名单中的类型（例如 image/avif），直接拒绝请求并让客户端处理或转换后重试
     const normalizedContentType = (contentType || '').toLowerCase();
-    if (!allowedImageTypes.includes(normalizedContentType)) {
+    if (!extensionByType[normalizedContentType]) {
       console.log(`Rejecting unsupported content type for presign: ${normalizedContentType}`);
       return {
         statusCode: 400,
         body: JSON.stringify({
           error: 'Unsupported image type',
-          message: `Content type ${normalizedContentType} is not supported for server-side processing. Please convert to JPEG/PNG/WEBP/GIF/BMP/TIFF before upload or upload a different file.`
+          message: `${normalizedContentType || 'This file type'} is not supported. Please upload a JPG, PNG or GIF image.`
         })
       };
     }
@@ -97,8 +98,7 @@ export const handler = async (event) => {
 
     // 生成唯一文件名
     const fileId = randomUUID();
-    const fileExtension = fileName.split('.').pop();
-    const uniqueFileName = `${fileId}.${fileExtension}`;    
+    const uniqueFileName = `${fileId}.${extensionByType[normalizedContentType]}`;
 
     // 使用共享 helper 构建 s3Key / expectedProcessedKey（支持不同 imageType）
     const { s3Key, expectedProcessedKey } = buildS3AndProcessedKeys({

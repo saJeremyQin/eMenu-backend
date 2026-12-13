@@ -403,6 +403,14 @@ resource "aws_s3_bucket_notification" "image_upload_notification" {
     filter_suffix       = ".png"
   }
 
+  # The presign Lambda names raw files by content type: .jpg, .png or .gif (always lower case).
+  lambda_function {
+    lambda_function_arn = aws_lambda_function.image_processor.arn
+    events              = ["s3:ObjectCreated:*"]
+    filter_prefix       = "public/restaurant-logos/"
+    filter_suffix       = ".gif"
+  }
+
   depends_on = [aws_lambda_permission.allow_s3_invoke]
 }
 
@@ -429,6 +437,14 @@ resource "aws_s3_bucket_notification" "dish_image_upload_notification" {
     events              = ["s3:ObjectCreated:*"]
     filter_prefix       = "public/dish-images/"
     filter_suffix       = ".png"
+  }
+
+  # The presign Lambda names raw files by content type: .jpg, .png or .gif (always lower case).
+  lambda_function {
+    lambda_function_arn = aws_lambda_function.image_processor.arn
+    events              = ["s3:ObjectCreated:*"]
+    filter_prefix       = "public/dish-images/"
+    filter_suffix       = ".gif"
   }
 
   depends_on = [aws_lambda_permission.allow_s3_invoke_dish_images]

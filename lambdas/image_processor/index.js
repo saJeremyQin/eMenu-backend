@@ -117,8 +117,8 @@ export const handler = async (event) => {
         'image/png',
         'image/gif',
         'image/bmp',
-        'image/tiff',
-        'image/webp'
+        'image/tiff'
+        // not image/webp: Jimp 0.22 can't read it (the admin converts WebP to JPEG before upload)
       ];
 
       // 将 sniff 到的 mime 与 HeadObject 的 ContentType 结合判断，优先使用 buffer 嗅探结果（更可靠）
