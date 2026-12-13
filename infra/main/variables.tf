@@ -23,6 +23,20 @@ variable "admin_url" {
   type        = string
 }
 
+variable "cors_allowed_origins" {
+  description = <<-EOT
+    Browser origins allowed to call the presigned-URL function URL and to upload to / read from
+    the image buckets (CORS). Native apps send no Origin and are not affected.
+    No "*": list the admin site and any local dev server explicitly.
+  EOT
+  type        = list(string)
+
+  validation {
+    condition     = length(var.cors_allowed_origins) > 0 && !contains(var.cors_allowed_origins, "*")
+    error_message = "cors_allowed_origins must list explicit origins, not \"*\"."
+  }
+}
+
 variable "cognito_email" {
   description = <<-EOT
     How Cognito sends verification emails.

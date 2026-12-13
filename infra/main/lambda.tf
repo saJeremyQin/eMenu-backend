@@ -534,7 +534,7 @@ resource "aws_lambda_function_url" "presigned_url_generator" {
 
   cors {
     allow_credentials = false
-    allow_origins     = ["*"]
+    allow_origins     = var.cors_allowed_origins
     allow_methods     = ["POST"]
     allow_headers = [
       "authorization",
