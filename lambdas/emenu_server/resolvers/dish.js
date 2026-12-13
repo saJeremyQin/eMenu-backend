@@ -128,9 +128,10 @@ export async function createDish(args, identity) {
 /**
  * 更新菜品
  * - 仅 boss 可操作
- * - 允许修改：name, price, description, image, sortOrder
- * - 不允许修改已删除的菜品
- * - 注意：不允许修改 dishTypeId（如需要，应先删除再创建）
+ * - Can change: dishTypeId, name, price, description, image, sortOrder
+ * - Deleted dishes can't be updated
+ * - A new dishTypeId must exist and belong to the caller's restaurant (same check as createDish);
+ *   the dish then moves to the end of that type's list, unless sortOrder is given too
  */
 export async function updateDish(args, identity) {
   await requireBoss(identity);
@@ -139,7 +140,7 @@ export async function updateDish(args, identity) {
   // 支持 args.id 或 args.input 中的 id；并从 input 中读取可更新字段
   const id = args.id || (args.input && args.input.id);
   const input = args.input || args;
-  const { name, price, description, imageUrl, image, sortOrder } = input;
+  const { dishTypeId, name, price, description, imageUrl, image, sortOrder } = input;
   
   const dish = await Dish.findOne({
     _id: id,
@@ -151,13 +152,32 @@ export async function updateDish(args, identity) {
     throw new Error('Dish not found or already deleted');
   }
   
+  // Moving to another dish type: the admin's Edit form offers the type, which used to be ignored.
+  if (dishTypeId !== undefined && dishTypeId !== null && String(dishTypeId) !== String(dish.dishTypeId)) {
+    const dishType = await DishType.findOne({
+      _id: dishTypeId,
+      restaurantId,
+      isDeleted: false
+    });
+    if (!dishType) {
+      throw new Error('DishType not found or does not belong to your restaurant');
+    }
+    dish.dishTypeId = dishType._id;
+
+    // Put it after the dishes already in the new type (an explicit sortOrder below still wins).
+    const maxDish = await Dish.findOne({ restaurantId, dishTypeId: dishType._id, isDeleted: false })
+      .sort({ sortOrder: -1 })
+      .limit(1);
+    dish.sortOrder = maxDish ? maxDish.sortOrder + 1 : 0;
+  }
+
   // 更新允许的字段
   if (name !== undefined) dish.name = name;
   if (price !== undefined) dish.price = price;
   if (description !== undefined) dish.description = description;
   if (imageUrl !== undefined) dish.imageUrl = imageUrl;
   else if (image !== undefined) dish.imageUrl = image;
-  if (sortOrder !== undefined) dish.sortOrder = sortOrder;
+  if (sortOrder !== undefined && sortOrder !== null) dish.sortOrder = sortOrder;
   
   await dish.save();
   return dish;
