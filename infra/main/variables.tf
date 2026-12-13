@@ -23,6 +23,21 @@ variable "admin_url" {
   type        = string
 }
 
+variable "cors_allowed_origins" {
+  description = <<-EOT
+    Browser origins allowed to call the presigned-URL function URL and to upload to / read from
+    the image buckets (CORS). Native apps send no Origin and are not affected.
+    Exact origins only (scheme://host[:port]), no "*" anywhere: the Lambda function URL
+    rejects subdomain wildcards, and "*" would allow any site.
+  EOT
+  type        = list(string)
+
+  validation {
+    condition     = length(var.cors_allowed_origins) > 0 && alltrue([for o in var.cors_allowed_origins : !strcontains(o, "*")])
+    error_message = "cors_allowed_origins must list exact origins; \"*\" is not allowed anywhere in them."
+  }
+}
+
 variable "cognito_email" {
   description = <<-EOT
     How Cognito sends verification emails.
