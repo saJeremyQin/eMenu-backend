@@ -11,7 +11,11 @@ const RestaurantSchema = new mongoose.Schema({
   phone: String,
   subscriptionPlan: { type: String, enum: ['FREE', 'PRO'], required: true, default: 'FREE' },
   subscriptionExpiry: String, // 可为 null
-  waiters: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }] // User id数组
+  waiters: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // User id数组
+  // Daily cap on waiter invite emails (see INVITE_EMAILS_PER_RESTAURANT_PER_DAY): the UTC day
+  // and how many invite emails were sent on it.
+  inviteEmailsDay: { type: String, default: null },
+  inviteEmailsCount: { type: Number, default: 0 }
 }, { 
     timestamps: true,
     toJSON: {

@@ -31,7 +31,9 @@ type User {
   restaurantId: ID # 关联的餐厅 ID (Waiter 必有)
   isDeleted: Boolean! # 软删除标记
   inviteToken: String # 仅 waiter 用户有效
-  status: String # waiter registration status: 'pending', 'active', 'disabled', etc.
+  status: String # waiter registration status: PENDING or ACTIVE
+  inviteSentAt: String # when the current invite link was sent (ISO), pending waiters
+  inviteExpiresAt: String # when the current invite link stops working (ISO), pending waiters
   createdAt: String # 用户创建时间（ISO 格式）
   updatedAt: String # 用户更新时间（ISO 格式）
 }
@@ -248,10 +250,12 @@ type Mutation {
   updateRestaurantSubscriptionPlan(input: SubscriptionUpgradeInput!): Restaurant # 订阅升级
   
   # invite waiter, delete waiter
-  inviteWaiter(email: String!): User
+  # Invite a waiter by email. For an email removed from this restaurant before, the first call
+  # fails with WAITER_PREVIOUSLY_REMOVED; call again with confirmReinvite: true to go ahead.
+  inviteWaiter(email: String!, confirmReinvite: Boolean): User
+  resendWaiterInvite(id: ID!): User # new link for a pending invite (rate-limited)
   registerWaiter(token: String!, password: String!): RegisterWaiterPayload @aws_api_key # waiter registration via inviteToken (API Key access)
   deleteWaiter(id: ID!): Boolean
-  activateWaiter(token: String!, password: String!): Boolean
 
   # 菜单管理
   createDishType(input: DishTypeInput!): DishType

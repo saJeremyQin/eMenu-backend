@@ -18,7 +18,10 @@ export async function findUserForIdentity(identity) {
   const cognitoId = identity?.sub || identity?.claims?.sub;
   if (!cognitoId) throw new Error('Cognito identity sub not found.');
 
-  const user = await User.findOne({ cognitoId });
+  // One Cognito login can have several records: a waiter removed from one restaurant keeps
+  // that record (isDeleted) as history when another restaurant invites them. Only the live
+  // record counts; a removed waiter with no live record is treated as unknown.
+  const user = await User.findOne({ cognitoId, isDeleted: false });
   if (user) return user;
 
   const groups = identity?.claims?.['cognito:groups'] || identity?.groups || [];
@@ -38,7 +41,7 @@ export async function findUserForIdentity(identity) {
   console.warn('Recreating missing boss user record for cognitoId:', cognitoId);
   // Upsert so concurrent first requests don't create duplicates in the common case.
   return User.findOneAndUpdate(
-    { cognitoId },
+    { cognitoId, isDeleted: false },
     { $setOnInsert: { cognitoId, email, role: 'boss', isDeleted: false } },
     { upsert: true, new: true }
   );

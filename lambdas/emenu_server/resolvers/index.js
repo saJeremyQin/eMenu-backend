@@ -60,6 +60,7 @@ const Mutation = {
 
   // Waiter mutations
   inviteWaiter: waiterResolvers.inviteWaiter,
+  resendWaiterInvite: waiterResolvers.resendWaiterInvite,
   registerWaiter: waiterResolvers.registerWaiter,
   deleteWaiter: waiterResolvers.deleteWaiter,
 
