@@ -14,6 +14,13 @@ const UserSchema = new mongoose.Schema({
   isDeleted: { type: Boolean, required: true },
   inviteToken: { type: String, default: null },
   status: { type: String, enum: ['PENDING', 'ACTIVE', 'DISABLED'] },
+  // Waiter invites: when the current link was sent (it expires INVITE_TOKEN_TTL_HOURS later),
+  // how many times it was resent, and when the waiter was removed from the restaurant.
+  // A removed waiter keeps their record (isDeleted) as that restaurant's history; a new invite
+  // creates a new record.
+  inviteSentAt: { type: Date, default: null },
+  inviteResendCount: { type: Number, default: 0 },
+  removedAt: { type: Date, default: null },
 }, { 
   timestamps: true,
   toJSON: {

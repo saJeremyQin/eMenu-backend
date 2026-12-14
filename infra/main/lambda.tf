@@ -229,7 +229,10 @@ resource "aws_iam_role_policy" "emenu_server_cognito_admin_access" {
           "cognito-idp:AdminGetUser",
           "cognito-idp:AdminCreateUser",
           "cognito-idp:AdminSetUserPassword",
-          "cognito-idp:AdminUpdateUserAttributes"
+          "cognito-idp:AdminUpdateUserAttributes",
+          "cognito-idp:AdminEnableUser",       # registerWaiter: a waiter removed elsewhere
+          "cognito-idp:AdminDisableUser",      # deleteWaiter
+          "cognito-idp:AdminUserGlobalSignOut" # deleteWaiter: revoke refresh tokens
         ],
         Resource = aws_cognito_user_pool.emenu_user_pool.arn
       }

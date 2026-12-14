@@ -381,6 +381,31 @@ resource "aws_appsync_resolver" "invite_waiter_mutation" {
   depends_on = [aws_appsync_graphql_api.emenu_apis]
 }
 
+resource "aws_appsync_resolver" "resend_waiter_invite_mutation" {
+  api_id      = aws_appsync_graphql_api.emenu_apis.id
+  field       = "resendWaiterInvite"
+  type        = "Mutation"
+  data_source = aws_appsync_datasource.emenu_datasource.name
+
+  request_template  = file("${path.module}/mapping-templates/resendWaiterInvite-request.vtl")
+  response_template = file("${path.module}/mapping-templates/common-response.vtl")
+
+  depends_on = [aws_appsync_graphql_api.emenu_apis]
+}
+
+# deleteWaiter was in the schema and the Lambda but had no resolver, so it did nothing.
+resource "aws_appsync_resolver" "delete_waiter_mutation" {
+  api_id      = aws_appsync_graphql_api.emenu_apis.id
+  field       = "deleteWaiter"
+  type        = "Mutation"
+  data_source = aws_appsync_datasource.emenu_datasource.name
+
+  request_template  = file("${path.module}/mapping-templates/deleteWaiter-request.vtl")
+  response_template = file("${path.module}/mapping-templates/common-response.vtl")
+
+  depends_on = [aws_appsync_graphql_api.emenu_apis]
+}
+
 resource "aws_appsync_resolver" "register_waiter_mutation" {
   api_id      = aws_appsync_graphql_api.emenu_apis.id
   field       = "registerWaiter"
