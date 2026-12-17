@@ -2,13 +2,15 @@ import Restaurant from '/opt/nodejs/models/restaurant.js';
 import User from '/opt/nodejs/models/user.js';
 import { getRestaurantIdFromIdentity, requireRole, findUserForIdentity } from '../utils/auth.js';
 import { getTableLimit } from '../config/constants.js';
+import { mergePrinterSettings, withPrinterDefaults } from '../utils/printer.js';
 
-// Shape a restaurant for GraphQL: id from _id, and tableLimit derived from the plan
-// (limits are not stored on the restaurant).
+// Shape a restaurant for GraphQL: id from _id, tableLimit derived from the plan
+// (limits are not stored on the restaurant), and printer with its defaults filled in.
 function toRestaurantResult(restaurant) {
   const result = restaurant.toObject();
   result.id = result._id.toString();
   result.tableLimit = getTableLimit(result.subscriptionPlan);
+  result.printer = withPrinterDefaults(result.printer);
   return result;
 }
 
@@ -130,6 +132,27 @@ export async function updateRestaurantInfo(args, identity) {
     console.error('Error stack:', error.stack);
     throw error;
   }
+}
+
+// Set the kitchen printer (owner only). Fields left out keep their value; see utils/printer.js.
+export async function updatePrinterSettings(args, identity) {
+  await requireRole(identity, ['boss']);
+  const restaurantId = await getRestaurantIdFromIdentity(identity);
+  if (!restaurantId) {
+    throw new Error('Restaurant not found for this user');
+  }
+  const restaurant = await Restaurant.findById(restaurantId);
+  if (!restaurant) {
+    throw new Error('Restaurant not found');
+  }
+  const printer = mergePrinterSettings(restaurant.toObject().printer, args?.input || {});
+  const updated = await Restaurant.findByIdAndUpdate(
+    restaurantId,
+    { $set: { printer } },
+    { new: true }
+  );
+  console.log('Printer settings updated for restaurant:', restaurantId);
+  return toRestaurantResult(updated);
 }
 
 // 更新餐厅订阅计划

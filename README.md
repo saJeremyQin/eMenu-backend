@@ -60,7 +60,7 @@ The schema is in [`infra/main/schema.graphql`](infra/main/schema.graphql). The m
 
 | Area | Queries | Mutations | Who |
 |---|---|---|---|
-| Restaurant | `getRestaurant` | `createRestaurant`, `updateRestaurantInfo`, `updateRestaurantSubscriptionPlan` | boss |
+| Restaurant | `getRestaurant` | `createRestaurant`, `updateRestaurantInfo`, `updateRestaurantSubscriptionPlan`, `updatePrinterSettings` | boss |
 | Menu | `listDishTypes`, `listDishes` | create, update, soft delete and enable/disable dish types and dishes | boss edits; waiters read |
 | Staff | `listWaiters` | `inviteWaiter`, `deleteWaiter` | boss |
 | Waiter sign-up | | `registerWaiter` (API key, with a one-time invite token) | invited waiter |
