@@ -355,6 +355,19 @@ resource "aws_appsync_resolver" "update_restaurant_info_mutation" {
   depends_on = [aws_appsync_graphql_api.emenu_apis]
 }
 
+// Add resolver for updatePrinterSettings mutation
+resource "aws_appsync_resolver" "update_printer_settings_mutation" {
+  api_id      = aws_appsync_graphql_api.emenu_apis.id
+  field       = "updatePrinterSettings"
+  type        = "Mutation"
+  data_source = aws_appsync_datasource.emenu_datasource.name
+
+  request_template  = file("${path.module}/mapping-templates/updatePrinterSettings-request.vtl")
+  response_template = file("${path.module}/mapping-templates/common-response.vtl")
+
+  depends_on = [aws_appsync_graphql_api.emenu_apis]
+}
+
 // Add resolver for updateRestaurantSubscriptionPlan mutation
 resource "aws_appsync_resolver" "update_restaurant_subscription_plan_mutation" {
   api_id      = aws_appsync_graphql_api.emenu_apis.id

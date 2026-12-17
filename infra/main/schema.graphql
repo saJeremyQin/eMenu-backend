@@ -65,6 +65,16 @@ type Restaurant {
   
   # 关联: waiters 数组（存储 waiter 的 _id，查询时可 populate）
   waiters: [User]
+
+  # Kitchen printer, shared by all of the restaurant's waiter apps. Defaults when never set.
+  printer: PrinterSettings!
+}
+
+# The waiter app prints raw ESC/POS to host:port over the restaurant's Wi-Fi.
+type PrinterSettings {
+  host: String     # IPv4 address, e.g. 192.168.1.50; null = no printer set
+  port: Int!       # default 9100
+  paperWidth: Int! # 58 or 80 (mm), default 80
 }
 
 # DishType Type
@@ -186,6 +196,13 @@ input RestaurantInfoInput {
   phone: String
 }
 
+# Fields left out keep their current value; host null or "" removes the printer.
+input PrinterSettingsInput {
+  host: String
+  port: Int
+  paperWidth: Int
+}
+
 input SubscriptionUpgradeInput {
   subscriptionPlan: SubscriptionPlan!
   subscriptionExpiry: String # FREE 可为空
@@ -248,6 +265,7 @@ type Mutation {
   createRestaurant(input: RestaurantInput!): Restaurant # 仅创建 FREE 版本
   updateRestaurantInfo(input: RestaurantInfoInput!): Restaurant # 更新餐厅基本信息
   updateRestaurantSubscriptionPlan(input: SubscriptionUpgradeInput!): Restaurant # 订阅升级
+  updatePrinterSettings(input: PrinterSettingsInput!): Restaurant # boss only
   
   # invite waiter, delete waiter
   # Invite a waiter by email. For an email removed from this restaurant before, the first call

@@ -57,6 +57,7 @@ const Mutation = {
   createRestaurant: restaurantResolvers.createRestaurant,
   updateRestaurantInfo: restaurantResolvers.updateRestaurantInfo,
   updateRestaurantSubscriptionPlan: restaurantResolvers.updateRestaurantSubscriptionPlan,
+  updatePrinterSettings: restaurantResolvers.updatePrinterSettings,
 
   // Waiter mutations
   inviteWaiter: waiterResolvers.inviteWaiter,
