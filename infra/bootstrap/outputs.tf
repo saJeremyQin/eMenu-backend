@@ -8,12 +8,12 @@ output "lambda_code_bucket" {
 }
 
 output "backend_deploy_role_arn" {
-  description = "GitHub secret AWS_ROLE_ARN in the eMenu-backend <env> Environment"
+  description = "GitHub secret AWS_ROLE_ARN in the emenu-backend <env> Environment"
   value       = aws_iam_role.deploy["backend"].arn
 }
 
 output "admin_deploy_role_arn" {
-  description = "GitHub secret AWS_ROLE_ARN in the eMenu-admin <env> Environment"
+  description = "GitHub secret AWS_ROLE_ARN in the emenu-admin <env> Environment"
   value       = aws_iam_role.deploy["admin"].arn
 }
 

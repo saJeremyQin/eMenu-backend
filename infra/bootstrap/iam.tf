@@ -1,18 +1,21 @@
 locals {
   oidc_host = "token.actions.githubusercontent.com"
 
-  # The start of the OIDC subject for each repo, in both formats GitHub may send:
-  # - "repo:<owner>/<repo>", the old format, sent while the repo keeps its current name;
-  # - "repo:<owner>@<owner id>/<repo>@<repo id>", sent after a rename (see variables.tf).
-  # Trusting both keeps deploys working before and after the rename. Once both repos are
-  # renamed and their pipelines pass, the old-format lines can be removed.
+  # The start of the OIDC subject for each repo, in every form GitHub may send:
+  # - "repo:<owner>/<old name>", before the rename;
+  # - "repo:<owner>/<new name>", after the rename (what emenu-backend sent on 18 Dec 2026);
+  # - "repo:<owner>@<owner id>/<new name>@<repo id>", the ID-based format (what emenu-web
+  #   sends after its rename; see variables.tf).
+  # Once both repos are renamed and their pipelines pass, the old-name lines can be removed.
   github_subjects = {
     backend = [
       "repo:${var.github_owner}/${var.backend_repo}",
+      "repo:${var.github_owner}/${var.backend_repo_new_name}",
       "repo:${var.github_owner}@${var.github_owner_id}/${var.backend_repo_new_name}@${var.backend_repo_id}",
     ]
     admin = [
       "repo:${var.github_owner}/${var.admin_repo}",
+      "repo:${var.github_owner}/${var.admin_repo_new_name}",
       "repo:${var.github_owner}@${var.github_owner_id}/${var.admin_repo_new_name}@${var.admin_repo_id}",
     ]
   }
