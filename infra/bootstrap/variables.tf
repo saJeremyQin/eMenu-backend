@@ -56,6 +56,29 @@ variable "web_repo_id" {
   default = "646610511"
 }
 
+# Renaming eMenu-backend and eMenu-admin to lowercase. GitHub sends the newer, ID-based OIDC
+# subject for a repo renamed after 15 Jul 2026, so the roles trust that format under the new
+# names too (see local.github_subjects in iam.tf). Repo IDs never change with a rename.
+variable "backend_repo_new_name" {
+  type    = string
+  default = "emenu-backend"
+}
+
+variable "backend_repo_id" {
+  type    = string
+  default = "996728599"
+}
+
+variable "admin_repo_new_name" {
+  type    = string
+  default = "emenu-admin"
+}
+
+variable "admin_repo_id" {
+  type    = string
+  default = "1008691805"
+}
+
 # The landing site (emenu-web) runs in prod only. Its S3 bucket and CloudFront
 # distribution are created by emenu-web's own Terraform; this is its distribution
 # ID (emenu-web: `terraform output cloudfront_distribution_id`).
