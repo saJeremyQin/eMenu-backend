@@ -1,16 +1,32 @@
 locals {
   oidc_host = "token.actions.githubusercontent.com"
 
+  # The start of the OIDC subject for each repo, in both formats GitHub may send:
+  # - "repo:<owner>/<repo>", the old format, sent while the repo keeps its current name;
+  # - "repo:<owner>@<owner id>/<repo>@<repo id>", sent after a rename (see variables.tf).
+  # Trusting both keeps deploys working before and after the rename. Once both repos are
+  # renamed and their pipelines pass, the old-format lines can be removed.
+  github_subjects = {
+    backend = [
+      "repo:${var.github_owner}/${var.backend_repo}",
+      "repo:${var.github_owner}@${var.github_owner_id}/${var.backend_repo_new_name}@${var.backend_repo_id}",
+    ]
+    admin = [
+      "repo:${var.github_owner}/${var.admin_repo}",
+      "repo:${var.github_owner}@${var.github_owner_id}/${var.admin_repo_new_name}@${var.admin_repo_id}",
+    ]
+  }
+
   # Deploy roles trust only jobs that run in the matching GitHub Environment.
   # The prod Environment needs your approval and only allows the master branch.
   deploy_roles = {
     backend = {
       name = "gha-emenu-backend-${var.environment}"
-      sub  = "repo:${var.github_owner}/${var.backend_repo}:environment:${var.environment}"
+      subs = [for s in local.github_subjects.backend : "${s}:environment:${var.environment}"]
     }
     admin = {
       name = "gha-emenu-admin-${var.environment}"
-      sub  = "repo:${var.github_owner}/${var.admin_repo}:environment:${var.environment}"
+      subs = [for s in local.github_subjects.admin : "${s}:environment:${var.environment}"]
     }
   }
 }
@@ -35,7 +51,7 @@ data "aws_iam_policy_document" "deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = [each.value.sub]
+      values   = each.value.subs
     }
   }
 }
@@ -84,8 +100,7 @@ data "aws_iam_policy_document" "plan_trust" {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
       values = [
-        "repo:${var.github_owner}/${var.backend_repo}:pull_request",
-        "repo:${var.github_owner}/${var.admin_repo}:pull_request",
+        for s in concat(local.github_subjects.backend, local.github_subjects.admin) : "${s}:pull_request"
       ]
     }
   }
