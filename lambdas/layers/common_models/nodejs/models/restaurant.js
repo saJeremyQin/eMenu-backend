@@ -15,7 +15,15 @@ const RestaurantSchema = new mongoose.Schema({
   // Daily cap on waiter invite emails (see INVITE_EMAILS_PER_RESTAURANT_PER_DAY): the UTC day
   // and how many invite emails were sent on it.
   inviteEmailsDay: { type: String, default: null },
-  inviteEmailsCount: { type: Number, default: 0 }
+  inviteEmailsCount: { type: Number, default: 0 },
+  // Kitchen printer, set by the owner in the admin portal and read by every waiter's app,
+  // which prints to it directly over the restaurant's Wi-Fi (the backend never connects to it).
+  // Validation lives in emenu_server/utils/printer.js.
+  printer: {
+    host: { type: String, default: null }, // IPv4 address; null = no printer set
+    port: { type: Number, default: 9100 }, // raw ESC/POS port
+    paperWidth: { type: Number, enum: [58, 80], default: 80 } // mm
+  }
 }, { 
     timestamps: true,
     toJSON: {
