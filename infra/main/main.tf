@@ -3,7 +3,7 @@
 terraform {
   required_version = ">= 1.17" # same as CI (terraform_version in the workflow); S3 native locking needs >= 1.10
 
-  # Same constraint in infra/bootstrap and eMenu-admin; .terraform.lock.hcl pins 6.73.0.
+  # Same constraint in infra/bootstrap and emenu-admin; .terraform.lock.hcl pins 6.73.0.
   required_providers {
     aws = {
       source  = "hashicorp/aws"
